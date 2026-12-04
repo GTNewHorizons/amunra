@@ -66,6 +66,9 @@ public class BlockGrassMeta extends BlockBasicMeta implements IGrowable {
                     final int nbX = x + random.nextInt(3) - 1;
                     final int nbY = y + random.nextInt(5) - 3;
                     final int nbZ = z + random.nextInt(3) - 1;
+                    if (!worldIn.blockExists(nbX, nbY, nbZ)) {
+                        continue;
+                    }
                     final Block block = worldIn.getBlock(nbX, nbY, nbZ);
                     final int blockMeta = worldIn.getBlockMetadata(nbX, nbY, nbZ);
 
