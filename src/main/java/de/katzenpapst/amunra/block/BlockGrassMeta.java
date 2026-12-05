@@ -58,7 +58,8 @@ public class BlockGrassMeta extends BlockBasicMeta implements IGrowable {
             return;
         }
         final BlockMetaPair dirtForm = sb.getDirtBlock();
-        if (!worldIn.isRemote) {
+        // setBlock notifies neighbours of the changed block, so a range of 2 keeps every read in loaded chunks
+        if (!worldIn.isRemote && worldIn.checkChunksExist(x - 2, 0, z - 2, x + 2, 0, z + 2)) {
             if (!sb.canLiveHere(worldIn, x, y, z)) {
                 worldIn.setBlock(x, y, z, dirtForm.getBlock(), dirtForm.getMetadata(), 3);
             } else if (sb.canSpread(worldIn, x, y, z)) {
