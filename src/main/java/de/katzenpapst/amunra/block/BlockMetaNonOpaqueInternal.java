@@ -37,6 +37,11 @@ public class BlockMetaNonOpaqueInternal extends BlockBasicMeta {
     }
 
     @Override
+    public int getRenderType() {
+        return -1;
+    }
+
+    @Override
     @SideOnly(Side.CLIENT)
     public CreativeTabs getCreativeTabToDisplayOn() {
         return null;
