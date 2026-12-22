@@ -5,7 +5,6 @@ import java.io.IOException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.NetworkManager;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -100,13 +99,6 @@ public class ConnectionPacketAR {
         final FMLProxyPacket pkt = event.packet;
 
         this.onFMLProxyPacketData(event.manager, pkt, Minecraft.getMinecraft().thePlayer);
-    }
-
-    @SubscribeEvent
-    public void onPacketData(final FMLNetworkEvent.ServerCustomPacketEvent event) {
-        final FMLProxyPacket pkt = event.packet;
-
-        this.onFMLProxyPacketData(event.manager, pkt, ((NetHandlerPlayServer) event.handler).playerEntity);
     }
 
     public void onFMLProxyPacketData(final NetworkManager manager, final FMLProxyPacket packet,
