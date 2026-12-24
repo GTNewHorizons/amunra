@@ -864,12 +864,8 @@ public class MothershipWorldProvider extends WorldProviderSpace implements IZero
         return this.mothershipObj.isPlayerOwner(player);
     }
 
-    public boolean isPlayerLandingPermitted(final EntityPlayer player) {
-        return this.mothershipObj.isPlayerLandingPermitted(player);
-    }
-
-    public boolean isPlayerUsagePermitted(final EntityPlayer player) {
-        return this.mothershipObj.isPlayerUsagePermitted(player);
+    public boolean isPlayerPermitted(final EntityPlayer player) {
+        return this.mothershipObj.isPlayerPermitted(player);
     }
 
     @Override

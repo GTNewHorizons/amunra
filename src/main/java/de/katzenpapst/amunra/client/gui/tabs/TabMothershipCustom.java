@@ -12,6 +12,8 @@ import de.katzenpapst.amunra.client.gui.GuiMothershipSettings;
 import de.katzenpapst.amunra.client.gui.GuiMothershipSettings.IMothershipSettingsTab;
 import de.katzenpapst.amunra.client.gui.elements.DynamicTexturedButton;
 import de.katzenpapst.amunra.mothership.Mothership;
+import de.katzenpapst.amunra.network.packet.PacketSimpleAR;
+import de.katzenpapst.amunra.network.packet.PacketSimpleAR.EnumSimplePacket;
 import de.katzenpapst.amunra.tile.TileEntityMothershipSettings;
 import micdoodle8.mods.galacticraft.core.client.gui.element.GuiElementTextBox;
 import micdoodle8.mods.galacticraft.core.client.gui.element.GuiElementTextBox.ITextBoxCallback;
@@ -93,7 +95,17 @@ public class TabMothershipCustom extends AbstractTab implements ITextBoxCallback
 
         // int id, ITextBoxCallback parentGui, int x, int y, int width, int height, String initialText, boolean
         // numericOnly, int maxLength, boolean centered
-        this.nameField = new GuiElementTextBox(2, this, guiX + 4, guiY + 4 + 20, 168, 20, "", false, 14, true);
+        this.nameField = new GuiElementTextBox(
+                2,
+                this,
+                guiX + 4,
+                guiY + 4 + 20,
+                168,
+                20,
+                "",
+                false,
+                Mothership.MAX_NAME_LENGTH,
+                true);
 
         this.texturesPrev = new GuiButton(3, guiX + 6, guiY + 26 + 20, 20, 20, GCCoreUtil.translate("<"));
         this.texturesNext = new GuiButton(4, guiX + 150, guiY + 26 + 20, 20, 20, GCCoreUtil.translate(">"));
@@ -154,7 +166,7 @@ public class TabMothershipCustom extends AbstractTab implements ITextBoxCallback
         if (textBox.equals(this.nameField) && this.isValidName(newText)
                 && !newText.equals(this.ship.getLocalizedName())) {
             this.ship.setLocalizedName(newText);
-            ((GuiMothershipSettings) this.parent).sendMothershipSettingsPacket();
+            AmunRa.packetPipeline.sendToServer(new PacketSimpleAR(EnumSimplePacket.S_SET_MOTHERSHIP_NAME, newText));
         }
     }
 
@@ -194,12 +206,6 @@ public class TabMothershipCustom extends AbstractTab implements ITextBoxCallback
     @Override
     public boolean actionPerformed(final GuiButton btn) {
         /*
-         * if(btn.equals(applyButton)) { NBTTagCompound nbt = new NBTTagCompound (); nbt.setString("name", changedName);
-         * nbt.setString("bodyIcon", changedIcon.toString()); this.setGuiEnabled(false);
-         * AmunRa.packetPipeline.sendToServer(new PacketSimpleAR(EnumSimplePacket.S_SET_MOTHERSHIP_SETTINGS,
-         * ship.getID(), nbt)); return true; }
-         */
-        /*
          * if(btn.equals(resetButton)) { resetData(); return true; }
          */
         if (btn.equals(this.texturesNext)
@@ -216,7 +222,8 @@ public class TabMothershipCustom extends AbstractTab implements ITextBoxCallback
         for (final DynamicTexturedButton texButton : this.textureButtons) {
             if (btn.equals(texButton)) {
                 this.ship.setBodyIcon(texButton.getTexture());
-                ((GuiMothershipSettings) this.parent).sendMothershipSettingsPacket();
+                AmunRa.packetPipeline.sendToServer(
+                        new PacketSimpleAR(EnumSimplePacket.S_SET_MOTHERSHIP_ICON, texButton.getTexture().toString()));
                 // changedIcon = texButton.getTexture();
 
                 return true;

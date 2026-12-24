@@ -3,7 +3,6 @@ package de.katzenpapst.amunra.client.gui;
 import java.util.List;
 
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 
 import org.lwjgl.opengl.GL11;
@@ -12,11 +11,7 @@ import de.katzenpapst.amunra.AmunRa;
 import de.katzenpapst.amunra.client.gui.tabs.AbstractTab;
 import de.katzenpapst.amunra.client.gui.tabs.TabMothershipCustom;
 import de.katzenpapst.amunra.client.gui.tabs.TabMothershipLanding;
-import de.katzenpapst.amunra.client.gui.tabs.TabMothershipUsage;
 import de.katzenpapst.amunra.inventory.ContainerMothershipSettings;
-import de.katzenpapst.amunra.mothership.Mothership;
-import de.katzenpapst.amunra.network.packet.PacketSimpleAR;
-import de.katzenpapst.amunra.network.packet.PacketSimpleAR.EnumSimplePacket;
 import de.katzenpapst.amunra.tile.TileEntityMothershipSettings;
 
 public class GuiMothershipSettings extends GuiContainerTabbed {
@@ -33,7 +28,6 @@ public class GuiMothershipSettings extends GuiContainerTabbed {
             "textures/gui/ms_settings.png");
 
     private final TileEntityMothershipSettings tile;
-    private final Mothership ship;
 
     protected List<ResourceLocation> mothershipTextures;
 
@@ -43,8 +37,6 @@ public class GuiMothershipSettings extends GuiContainerTabbed {
         this.xSize = 176;
         this.tile = tile;
         this.mothershipTextures = AmunRa.instance.getPossibleMothershipTextures();
-        this.ship = tile.getMothership();
-
     }
 
     @Override
@@ -73,13 +65,6 @@ public class GuiMothershipSettings extends GuiContainerTabbed {
         }
     }
 
-    public void sendMothershipSettingsPacket() {
-        final NBTTagCompound nbt = new NBTTagCompound();
-        this.ship.writeSettingsToNBT(nbt);
-        AmunRa.packetPipeline
-                .sendToServer(new PacketSimpleAR(EnumSimplePacket.S_SET_MOTHERSHIP_SETTINGS, this.ship.getID(), nbt));
-    }
-
     @Override
     public void initGui() {
         super.initGui();
@@ -87,7 +72,6 @@ public class GuiMothershipSettings extends GuiContainerTabbed {
         this.addTab(new TabMothershipCustom(this.tile, this, this.mc, this.width, this.height, this.xSize, this.ySize));
         this.addTab(
                 new TabMothershipLanding(this.tile, this, this.mc, this.width, this.height, this.xSize, this.ySize));
-        this.addTab(new TabMothershipUsage(this.tile, this, this.mc, this.width, this.height, this.xSize, this.ySize));
 
     }
 

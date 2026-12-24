@@ -55,7 +55,8 @@ public class TabMothershipLanding extends AbstractPermissionTab {
         if (dropdown == this.modeDropdown) {
             final PermissionMode mode = PermissionMode.values()[selection];
             this.tile.getMothership().setLandingPermissionMode(mode);
-            this.applyData();
+            AmunRa.packetPipeline.sendToServer(
+                    new PacketSimpleAR(EnumSimplePacket.S_SET_MOTHERSHIP_PERMISSION_MODE, mode.ordinal()));
         }
 
     }
@@ -67,18 +68,16 @@ public class TabMothershipLanding extends AbstractPermissionTab {
 
     @Override
     protected void addUsername(final Mothership mothership, final String userName) {
-        AmunRa.packetPipeline.sendToServer(
-                new PacketSimpleAR(
-                        EnumSimplePacket.S_ADD_MOTHERSHIP_PLAYER,
-                        this.tile.getMothership().getID(),
-                        this.textBoxUsername.text,
-                        0));
+        AmunRa.packetPipeline
+                .sendToServer(new PacketSimpleAR(EnumSimplePacket.S_ADD_MOTHERSHIP_PLAYER, this.textBoxUsername.text));
     }
 
     @Override
     protected void removeUsernameFromList(final int position) {
-        this.playerIdList.remove(position);
+        final PlayerID removed = this.playerIdList.remove(position);
         this.tile.getMothership().setPlayerListLanding(this.playerIdList);
+        AmunRa.packetPipeline.sendToServer(
+                new PacketSimpleAR(EnumSimplePacket.S_REMOVE_MOTHERSHIP_PLAYER, removed.getUUID().toString()));
     }
 
     @Override

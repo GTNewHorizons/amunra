@@ -3,7 +3,6 @@ package de.katzenpapst.amunra.inventory;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.IInventory;
-import net.minecraft.tileentity.TileEntity;
 
 import micdoodle8.mods.galacticraft.api.item.IItemElectric;
 import micdoodle8.mods.galacticraft.core.inventory.SlotSpecific;
@@ -18,8 +17,7 @@ public class ContainerArtificalGravity extends ContainerWithPlayerInventory {
 
     @Override
     public boolean canInteractWith(EntityPlayer player) {
-        final TileEntity te = (TileEntity) this.tileEntity;
-        return player.getDistanceSq(te.xCoord + 0.5D, te.yCoord + 0.5D, te.zCoord + 0.5D) <= 64.0D;
+        return this.tileEntity.isUseableByPlayer(player);
     }
 
 }

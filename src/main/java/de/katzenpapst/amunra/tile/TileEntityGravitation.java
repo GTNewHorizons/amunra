@@ -11,6 +11,7 @@ import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import de.katzenpapst.amunra.AmunRa;
@@ -24,6 +25,10 @@ import micdoodle8.mods.galacticraft.core.energy.tile.TileBaseElectricBlock;
 import micdoodle8.mods.galacticraft.core.util.GCCoreUtil;
 
 public class TileEntityGravitation extends TileBaseElectricBlock implements IInventory, IEnergyHandlerGC {
+
+    // The most the settings screen has room for
+    private static final double MAX_RANGE = 99.0D;
+    private static final double MAX_FORCE = 0.99D;
 
     // protected Vector3 gravityVector;
 
@@ -140,7 +145,7 @@ public class TileEntityGravitation extends TileBaseElectricBlock implements IInv
      */
 
     public void setGravityForce(final double value) {
-        this.gravity = value;
+        this.gravity = Double.isNaN(value) ? 0.0D : MathHelper.clamp_double(value, -MAX_FORCE, MAX_FORCE);
     }
 
     public double getGravityForce() {
@@ -157,7 +162,13 @@ public class TileEntityGravitation extends TileBaseElectricBlock implements IInv
     }
 
     public void setGravityBox(final AxisAlignedBB box) {
-        this.gravityBox = box;
+        this.gravityBox = AxisAlignedBB.getBoundingBox(
+                MathHelper.clamp_double(box.minX, -MAX_RANGE, 0.0D),
+                MathHelper.clamp_double(box.minY, -MAX_RANGE, 0.0D),
+                MathHelper.clamp_double(box.minZ, -MAX_RANGE, 0.0D),
+                MathHelper.clamp_double(box.maxX, 0.0D, MAX_RANGE),
+                MathHelper.clamp_double(box.maxY, 0.0D, MAX_RANGE),
+                MathHelper.clamp_double(box.maxZ, 0.0D, MAX_RANGE));
     }
 
     protected void doGravity() {
@@ -346,6 +357,6 @@ public class TileEntityGravitation extends TileBaseElectricBlock implements IInv
 
     @Override
     public boolean isUseableByPlayer(EntityPlayer entityplayer) {
-        return super.isUseableByPlayer(entityplayer);
+        return entityplayer.worldObj == this.worldObj && super.isUseableByPlayer(entityplayer);
     }
 }

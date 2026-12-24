@@ -529,6 +529,14 @@ public class ShuttleTeleportHelper {
     }
 
     /**
+     * The body the player is at, or the one their mothership orbits. Null on a space station or in transit
+     */
+    public static CelestialBody getCurrentBody(final EntityPlayerMP player) {
+        final CelestialBody body = getCelestialBodyForDimensionID(player.dimension);
+        return body instanceof Mothership ship ? ship.getParent() : body;
+    }
+
+    /**
      * Replacement for WorldUtil.getArrayOfPossibleDimensions, for usage in GuiShuttleSelection
      *
      * @param playerBase
@@ -566,7 +574,10 @@ public class ShuttleTeleportHelper {
         //
         if (playerBody instanceof Mothership) {
             playerBody = ((Mothership) playerBody).getParent();
-
+            if (playerBody == null) {
+                // In transit, nothing is in reach
+                return new HashMap<>();
+            }
         }
         return getArrayOfChildren(playerBase, playerBody);
     }

@@ -611,9 +611,8 @@ public class GuiARCelestialSelection extends GuiCelestialSelection {
         // check if the ship just arrived or left
         if (ship.isInTransit()) {
             // left
-            // check if it even affects me
-            // apparently it did. do more stuff
-            if (this.shuttlePossibleBodies.remove(ship) && this.selectedBody.equals(ship)) {
+            this.shuttlePossibleBodies.remove(ship);
+            if (ship.equals(this.selectedBody)) {
                 this.unselectCelestialBody();
             }
         } else // arrived
@@ -625,6 +624,10 @@ public class GuiARCelestialSelection extends GuiCelestialSelection {
 
     @Override
     protected Vector3f getCelestialBodyPosition(final CelestialBody cBody) {
+        if (cBody == null) {
+            // The parent of a ship in transit
+            return new Vector3f();
+        }
         if (cBody instanceof Mothership) {
             // failsafe against a possible race condition
             int cBodyTicks = 0;
