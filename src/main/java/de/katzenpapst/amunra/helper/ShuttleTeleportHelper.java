@@ -474,7 +474,7 @@ public class ShuttleTeleportHelper {
 
     /**
      * Replacement for WorldUtil.getReachableCelestialBodiesForName which works on motherships
-     * 
+     *
      * @param name
      * @return
      */

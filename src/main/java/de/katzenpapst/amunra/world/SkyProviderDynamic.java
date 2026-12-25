@@ -171,11 +171,9 @@ public class SkyProviderDynamic extends IRenderHandler {
         this.glSkyList2 = displayLists + 2;
 
         // Bind stars to display list
-        GL11.glPushMatrix();
         GL11.glNewList(this.starList, GL11.GL_COMPILE);
         this.prepareStars();
         GL11.glEndList();
-        GL11.glPopMatrix();
 
         final Tessellator tessellator = Tessellator.instance;
         // begin of glSkyList
@@ -245,12 +243,12 @@ public class SkyProviderDynamic extends IRenderHandler {
 
         final int numIcons = this.asteroidTextures.size();
 
+        this.clearAsteroidRenderList();
         this.asteroidList = GLAllocation.generateDisplayLists(numIcons);
         final Random rand = new Random(seed);
 
         for (int listIndex = 0; listIndex < numIcons; listIndex++) {
 
-            GL11.glPushMatrix();
             GL11.glNewList(this.asteroidList + listIndex, GL11.GL_COMPILE);
 
             final Tessellator tess = Tessellator.instance;
@@ -330,13 +328,18 @@ public class SkyProviderDynamic extends IRenderHandler {
 
             GL11.glEndList();
         }
-        GL11.glPopMatrix();
     }
 
     protected void clearAsteroidRenderList() {
-        if (this.isAsteroidBelt) {
-            GLAllocation.deleteDisplayLists(this.asteroidList); // I hope this is how it works
+        if (this.asteroidList != 0) {
+            GLAllocation.deleteDisplayLists(this.asteroidList);
+            this.asteroidList = 0;
         }
+    }
+
+    public void deleteDisplayLists() {
+        GLAllocation.deleteDisplayLists(this.starList);
+        this.clearAsteroidRenderList();
     }
 
     protected void initVars() {
