@@ -2,11 +2,9 @@ package de.katzenpapst.amunra.world.asteroidWorld;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAir;
@@ -117,7 +115,6 @@ public class AmunRaAsteroidsChunkProvider extends ChunkProviderGenerate {
     private static final int GLOWSTONE_CHANCE = 20;
 
     private final List<AsteroidData> largeAsteroids = new ArrayList<>();
-    private static final Set<BlockVec3> CHUNKS_DONE = new HashSet<>();
     private int largeAsteroidsLastChunkX;
     private int largeAsteroidsLastChunkZ;
 
@@ -584,7 +581,6 @@ public class AmunRaAsteroidsChunkProvider extends ChunkProviderGenerate {
     public void populate(IChunkProvider p_73153_1_, int p_73153_2_, int p_73153_3_) {
         final int x = p_73153_2_ << 4;
         final int z = p_73153_3_ << 4;
-        if (!CHUNKS_DONE.add(new BlockVec3(x, 0, z))) return;
 
         BlockFalling.fallInstantly = true;
         this.worldObj.getBiomeGenForCoords(x + 16, z + 16);
