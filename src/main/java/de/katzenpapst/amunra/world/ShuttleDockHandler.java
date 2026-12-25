@@ -21,7 +21,7 @@ public class ShuttleDockHandler extends WorldSavedData {
     public static final String saveDataID = "ShuttleDock";
 
     // map: dimensionID => (map: position => isAvailable)
-    private static Map<Integer, Map<Vector3int, Boolean>> tileMap = new HashMap<>();
+    private final Map<Integer, Map<Vector3int, Boolean>> tileMap = new HashMap<>();
 
     public ShuttleDockHandler(final String id) {
         super(id);
@@ -35,7 +35,7 @@ public class ShuttleDockHandler extends WorldSavedData {
     public void readFromNBT(NBTTagCompound p_76184_1_) {
         // this should be a list of lists now
         final NBTTagList tagList = p_76184_1_.getTagList("DockList", NBT.TAG_COMPOUND);
-        tileMap.clear();
+        this.tileMap.clear();
 
         for (int i = 0; i < tagList.tagCount(); i++) {
             final NBTTagCompound dimensionNbt = tagList.getCompoundTagAt(i);
@@ -55,7 +55,7 @@ public class ShuttleDockHandler extends WorldSavedData {
 
                 curList.put(pos, available);
             }
-            tileMap.put(dimID, curList);
+            this.tileMap.put(dimID, curList);
         }
     }
 
@@ -64,12 +64,12 @@ public class ShuttleDockHandler extends WorldSavedData {
 
         final NBTTagList totalNbtList = new NBTTagList();
 
-        for (final int dimID : tileMap.keySet()) {
+        for (final int dimID : this.tileMap.keySet()) {
 
             final NBTTagCompound dimTag = new NBTTagCompound();
             dimTag.setInteger("DimID", dimID);
 
-            final Map<Vector3int, Boolean> curList = tileMap.get(dimID);
+            final Map<Vector3int, Boolean> curList = this.tileMap.get(dimID);
             final NBTTagList posNbtList = new NBTTagList();
             for (final Vector3int pos : curList.keySet()) {
                 final boolean avail = curList.get(pos);
@@ -94,6 +94,7 @@ public class ShuttleDockHandler extends WorldSavedData {
             final int dimID = dock.getWorldObj().provider.dimensionId;
 
             final Vector3int pos = new Vector3int(dock.xCoord, dock.yCoord, dock.zCoord);
+            final Map<Integer, Map<Vector3int, Boolean>> tileMap = TickHandlerServer.dockData.tileMap;
             if (!tileMap.containsKey(dimID)) {
                 return false;
             }
@@ -115,6 +116,7 @@ public class ShuttleDockHandler extends WorldSavedData {
 
             final Vector3int pos = new Vector3int(dock.xCoord, dock.yCoord, dock.zCoord);
 
+            final Map<Integer, Map<Vector3int, Boolean>> tileMap = TickHandlerServer.dockData.tileMap;
             if (!tileMap.containsKey(dimID)) {
                 final Map<Vector3int, Boolean> set = new HashMap<>();// pos
                 set.put(pos, isAvailable);
@@ -132,6 +134,7 @@ public class ShuttleDockHandler extends WorldSavedData {
     }
 
     protected static void removeDock(final int dimID, final int x, final int y, final int z) {
+        final Map<Integer, Map<Vector3int, Boolean>> tileMap = TickHandlerServer.dockData.tileMap;
         if (tileMap.containsKey(dimID)) {
             final Vector3int pos = new Vector3int(x, y, z);
 
@@ -148,7 +151,11 @@ public class ShuttleDockHandler extends WorldSavedData {
     }
 
     public static Vector3int findAvailableDock(final int dimID) {
-
+        // null on a client connected to a remote server
+        if (TickHandlerServer.dockData == null) {
+            return null;
+        }
+        final Map<Integer, Map<Vector3int, Boolean>> tileMap = TickHandlerServer.dockData.tileMap;
         if (tileMap.containsKey(dimID)) {
             final Map<Vector3int, Boolean> positions = tileMap.get(dimID);
             if (positions.size() > 0) {
