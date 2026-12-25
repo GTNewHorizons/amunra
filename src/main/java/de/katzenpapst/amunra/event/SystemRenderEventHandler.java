@@ -14,8 +14,6 @@ import micdoodle8.mods.galacticraft.api.galaxies.CelestialBody;
 import micdoodle8.mods.galacticraft.api.galaxies.Moon;
 import micdoodle8.mods.galacticraft.api.galaxies.Planet;
 import micdoodle8.mods.galacticraft.core.client.gui.screen.GuiCelestialSelection;
-import micdoodle8.mods.galacticraft.core.proxy.ClientProxyCore.EventSpecialRender;
-import micdoodle8.mods.galacticraft.planets.asteroids.client.render.NetworkRenderer;
 
 public class SystemRenderEventHandler {
     /*
@@ -127,11 +125,5 @@ public class SystemRenderEventHandler {
                 || renderEvent.celestialBody.equals(AmunRa.instance.moonBaalRings)) {
             GL11.glRotatef(Sys.getTime() / 10.0F % 360, 0, 0, 1);
         }
-    }
-
-    @SideOnly(Side.CLIENT)
-    @SubscribeEvent
-    public void onSpecialRender(final EventSpecialRender event) {
-        NetworkRenderer.renderNetworks(FMLClientHandler.instance().getClient().theWorld, event.partialTicks);
     }
 }
