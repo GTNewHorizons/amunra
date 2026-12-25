@@ -129,7 +129,9 @@ public class ClientProxy extends ARSidedProxy {
         FMLCommonHandler.instance().bus().register(clientEventHandler);
         MinecraftForge.EVENT_BUS.register(clientEventHandler);
 
-        FMLCommonHandler.instance().bus().register(new TickHandlerClient());
+        final TickHandlerClient tickHandlerClient = new TickHandlerClient();
+        FMLCommonHandler.instance().bus().register(tickHandlerClient);
+        MinecraftForge.EVENT_BUS.register(tickHandlerClient);
     }
 
     @Override

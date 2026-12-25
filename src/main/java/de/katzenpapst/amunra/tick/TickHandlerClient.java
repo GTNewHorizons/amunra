@@ -2,6 +2,7 @@ package de.katzenpapst.amunra.tick;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraftforge.event.world.WorldEvent;
 
 import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -61,6 +62,15 @@ public class TickHandlerClient {
             if (world.isRemote && TickHandlerServer.mothershipData != null) {
                 TickHandlerServer.mothershipData.tickAllMothershipsClient();
             }
+        }
+    }
+
+    @SideOnly(Side.CLIENT)
+    @SubscribeEvent
+    public void onWorldUnload(final WorldEvent.Unload event) {
+        if (event.world.isRemote && event.world.provider.getSkyRenderer() instanceof SkyProviderDynamic skyProvider) {
+            skyProvider.deleteDisplayLists();
+            event.world.provider.setSkyRenderer(null);
         }
     }
 

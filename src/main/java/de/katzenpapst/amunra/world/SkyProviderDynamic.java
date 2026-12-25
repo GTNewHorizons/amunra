@@ -243,6 +243,7 @@ public class SkyProviderDynamic extends IRenderHandler {
 
         final int numIcons = this.asteroidTextures.size();
 
+        this.clearAsteroidRenderList();
         this.asteroidList = GLAllocation.generateDisplayLists(numIcons);
         final Random rand = new Random(seed);
 
@@ -330,9 +331,15 @@ public class SkyProviderDynamic extends IRenderHandler {
     }
 
     protected void clearAsteroidRenderList() {
-        if (this.isAsteroidBelt) {
-            GLAllocation.deleteDisplayLists(this.asteroidList); // I hope this is how it works
+        if (this.asteroidList != 0) {
+            GLAllocation.deleteDisplayLists(this.asteroidList);
+            this.asteroidList = 0;
         }
+    }
+
+    public void deleteDisplayLists() {
+        GLAllocation.deleteDisplayLists(this.starList);
+        this.clearAsteroidRenderList();
     }
 
     protected void initVars() {
