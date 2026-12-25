@@ -171,11 +171,9 @@ public class SkyProviderDynamic extends IRenderHandler {
         this.glSkyList2 = displayLists + 2;
 
         // Bind stars to display list
-        GL11.glPushMatrix();
         GL11.glNewList(this.starList, GL11.GL_COMPILE);
         this.prepareStars();
         GL11.glEndList();
-        GL11.glPopMatrix();
 
         final Tessellator tessellator = Tessellator.instance;
         // begin of glSkyList
@@ -250,7 +248,6 @@ public class SkyProviderDynamic extends IRenderHandler {
 
         for (int listIndex = 0; listIndex < numIcons; listIndex++) {
 
-            GL11.glPushMatrix();
             GL11.glNewList(this.asteroidList + listIndex, GL11.GL_COMPILE);
 
             final Tessellator tess = Tessellator.instance;
@@ -330,7 +327,6 @@ public class SkyProviderDynamic extends IRenderHandler {
 
             GL11.glEndList();
         }
-        GL11.glPopMatrix();
     }
 
     protected void clearAsteroidRenderList() {
