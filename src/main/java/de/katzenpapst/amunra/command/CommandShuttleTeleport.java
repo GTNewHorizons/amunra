@@ -1,5 +1,9 @@
 package de.katzenpapst.amunra.command;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -19,6 +23,17 @@ import micdoodle8.mods.galacticraft.core.util.GCCoreUtil;
 import micdoodle8.mods.galacticraft.core.util.PlayerUtil;
 
 public class CommandShuttleTeleport extends CommandBase {
+
+    // Players this command opened the screen for, they have no shuttle to wait in
+    private static final Set<EntityPlayerMP> CHOOSING = Collections.newSetFromMap(new WeakHashMap<>());
+
+    public static boolean isChoosing(EntityPlayerMP player) {
+        return CHOOSING.contains(player);
+    }
+
+    public static void stopChoosing(EntityPlayerMP player) {
+        CHOOSING.remove(player);
+    }
 
     @Override
     public int getRequiredPermissionLevel() {
@@ -66,6 +81,7 @@ public class CommandShuttleTeleport extends CommandBase {
 
             try {
                 EntityShuttle.toCelestialSelection(playerBase, stats, Integer.MAX_VALUE, false);
+                CHOOSING.add(playerBase);
                 // WorldUtil.toCelestialSelection(playerBase, stats, Integer.MAX_VALUE);
             } catch (final Exception e) {
                 AmunRa.LOGGER.error("Failed to open celestial selection", e);

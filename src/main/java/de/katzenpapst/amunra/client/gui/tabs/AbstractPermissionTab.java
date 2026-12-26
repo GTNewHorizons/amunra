@@ -81,7 +81,6 @@ abstract public class AbstractPermissionTab extends AbstractTab
             if (selection != -1) {
                 this.removeUsernameFromList(selection);
                 this.selectBox.clearSelection();
-                this.applyData();
             }
             return true;
         }
@@ -104,11 +103,6 @@ abstract public class AbstractPermissionTab extends AbstractTab
         }
 
         return result;
-    }
-
-    protected void applyData() {
-        final GuiMothershipSettings actualParent = (GuiMothershipSettings) this.parent;
-        actualParent.sendMothershipSettingsPacket();
     }
 
     @Override

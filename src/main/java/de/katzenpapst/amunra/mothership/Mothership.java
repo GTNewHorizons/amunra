@@ -44,10 +44,8 @@ public class Mothership extends CelestialBody {
     // protected List<PlayerID> playerList = new ArrayList<PlayerID>();
 
     protected Set<PlayerID> playerSetLanding = new HashSet<>();
-    protected Set<PlayerID> playerSetUsage = new HashSet<>();
 
     protected PermissionMode permModeLanding = PermissionMode.NONE;
-    protected PermissionMode permModeUsage = PermissionMode.NONE;
 
     protected PlayerID owner;
 
@@ -67,6 +65,8 @@ public class Mothership extends CelestialBody {
 
     // the backslash should definitely not be valid for unlocalizedName
     public static final String nameSeparator = "\\";
+
+    public static final int MAX_NAME_LENGTH = 14;
 
     public Mothership(final int id, final PlayerID owner) {
         super("mothership_" + id);
@@ -102,23 +102,14 @@ public class Mothership extends CelestialBody {
         this.playerSetLanding.add(pi);
     }
 
+    public void removePlayerFromListLanding(final String uuid) {
+        this.playerSetLanding.removeIf(player -> player.getUUID().toString().equals(uuid));
+    }
+
     public void setPlayerListLanding(final Collection<PlayerID> list) {
         this.playerSetLanding.clear();
         this.playerSetLanding.addAll(list);
         // playerSetLanding = list;
-    }
-
-    public Set<PlayerID> getPlayerListUsage() {
-        return this.playerSetUsage;
-    }
-
-    public void addPlayerToListUsage(final PlayerID pi) {
-        this.playerSetUsage.add(pi);
-    }
-
-    public void setPlayerListUsage(final Collection<PlayerID> list) {
-        this.playerSetUsage.clear();
-        this.playerSetUsage.addAll(list);
     }
 
     public PermissionMode getLandingPermissionMode() {
@@ -127,14 +118,6 @@ public class Mothership extends CelestialBody {
 
     public void setLandingPermissionMode(final PermissionMode mode) {
         this.permModeLanding = mode;
-    }
-
-    public PermissionMode getUsagePermissionMode() {
-        return this.permModeUsage;
-    }
-
-    public void setUsagePermissionMode(final PermissionMode mode) {
-        this.permModeUsage = mode;
     }
 
     @Override
@@ -480,7 +463,7 @@ public class Mothership extends CelestialBody {
             this.msName = data.getString("name");
         }
 
-        NBTTagList list = data.getTagList("playerList", Constants.NBT.TAG_COMPOUND);
+        final NBTTagList list = data.getTagList("playerList", Constants.NBT.TAG_COMPOUND);
         this.playerSetLanding = new HashSet<>();
         // playerList.clear();
         for (int i = 0; i < list.tagCount(); i++) {
@@ -493,41 +476,20 @@ public class Mothership extends CelestialBody {
             final int modeIndex = data.getInteger("permissionMode");
             this.permModeLanding = PermissionMode.values()[modeIndex];
         }
-
-        list = data.getTagList("playerListUse", Constants.NBT.TAG_COMPOUND);
-        this.playerSetUsage = new HashSet<>();
-        for (int i = 0; i < list.tagCount(); i++) {
-            final NBTTagCompound playerData = list.getCompoundTagAt(i);
-            final PlayerID pd = new PlayerID(playerData);
-            this.playerSetUsage.add(pd);
-        }
-
-        if (data.hasKey("permissionModeUse")) {
-            final int modeIndex = data.getInteger("permissionModeUse");
-            this.permModeUsage = PermissionMode.values()[modeIndex];
-        }
     }
 
     public void writeSettingsToNBT(final NBTTagCompound data) {
         data.setString("bodyIcon", this.getBodyIcon().toString());
         data.setString("name", this.msName);
 
-        NBTTagList list = new NBTTagList();
+        final NBTTagList list = new NBTTagList();
 
         for (final PlayerID p : this.playerSetLanding) {
             list.appendTag(p.getNbt());
         }
         data.setTag("playerList", list);
 
-        list = new NBTTagList();
-
-        for (final PlayerID p : this.playerSetUsage) {
-            list.appendTag(p.getNbt());
-        }
-        data.setTag("playerListUse", list);
-
         data.setInteger("permissionMode", this.permModeLanding.ordinal());
-        data.setInteger("permissionModeUse", this.permModeUsage.ordinal());
     }
 
     public long getTotalTravelTime() {
@@ -561,28 +523,15 @@ public class Mothership extends CelestialBody {
         return this.owner.equals(player);
     }
 
-    public boolean isPlayerUsagePermitted(final EntityPlayer player) {
-
-        if (player.capabilities.isCreativeMode) {
-            return true;
-        }
-
-        return this.isPlayerPermitted(player, this.permModeUsage);
-    }
-
     /**
-     * Returns whenever the given player is permitted to land on this mothership
+     * Returns whenever the given player is permitted to land on this mothership and use its blocks
      */
-    public boolean isPlayerLandingPermitted(final EntityPlayer player) {
+    public boolean isPlayerPermitted(final EntityPlayer player) {
 
         if (player.capabilities.isCreativeMode) {
             return true;
         }
 
-        return this.isPlayerPermitted(player, this.permModeLanding);
-    }
-
-    protected boolean isPlayerPermitted(final EntityPlayer player, final PermissionMode mode) {
         final PlayerID playerId = new PlayerID(player);
 
         return switch (this.permModeLanding) {

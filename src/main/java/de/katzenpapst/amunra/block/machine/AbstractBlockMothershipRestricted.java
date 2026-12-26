@@ -27,7 +27,7 @@ public abstract class AbstractBlockMothershipRestricted extends SubBlockMachine 
     public boolean onMachineActivated(final World world, final int x, final int y, final int z,
             final EntityPlayer entityPlayer, final int side, final float hitX, final float hitY, final float hitZ) {
         if (world.provider instanceof MothershipWorldProvider mothership) {
-            if (mothership.isPlayerUsagePermitted(entityPlayer)) {
+            if (mothership.isPlayerPermitted(entityPlayer)) {
                 this.openGui(world, x, y, z, entityPlayer);
                 return true;
             }

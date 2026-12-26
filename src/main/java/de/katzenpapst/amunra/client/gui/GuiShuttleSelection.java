@@ -52,7 +52,8 @@ public class GuiShuttleSelection extends GuiARCelestialSelection {
 
         final CelestialBody currentPlayerBody = ShuttleTeleportHelper
                 .getCelestialBodyForDimensionID(this.mc.thePlayer.dimension);
-        if (currentPlayerBody != null) {
+        // A ship in transit isn't on the map
+        if (currentPlayerBody != null && !(currentPlayerBody instanceof Mothership ship && ship.isInTransit())) {
             this.selectAndZoom(currentPlayerBody);
         }
     }

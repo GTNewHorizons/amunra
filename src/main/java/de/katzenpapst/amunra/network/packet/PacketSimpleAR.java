@@ -16,6 +16,7 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
 
@@ -31,11 +32,15 @@ import de.katzenpapst.amunra.client.gui.GuiARCelestialSelection;
 import de.katzenpapst.amunra.client.gui.GuiMothershipSelection;
 import de.katzenpapst.amunra.client.gui.GuiMothershipSettings;
 import de.katzenpapst.amunra.client.gui.GuiShuttleSelection;
+import de.katzenpapst.amunra.command.CommandShuttleTeleport;
 import de.katzenpapst.amunra.crafting.RecipeHelper;
 import de.katzenpapst.amunra.entity.spaceship.EntityShuttleFake;
 import de.katzenpapst.amunra.helper.PlayerID;
 import de.katzenpapst.amunra.helper.ShuttleTeleportHelper;
+import de.katzenpapst.amunra.inventory.ContainerMothershipSettings;
+import de.katzenpapst.amunra.inventory.ContainerWithPlayerInventory;
 import de.katzenpapst.amunra.mothership.Mothership;
+import de.katzenpapst.amunra.mothership.Mothership.PermissionMode;
 import de.katzenpapst.amunra.mothership.MothershipWorldData;
 import de.katzenpapst.amunra.mothership.MothershipWorldProvider;
 import de.katzenpapst.amunra.tick.TickHandlerServer;
@@ -90,16 +95,33 @@ public class PacketSimpleAR extends Packet implements IPacket {
         S_MOTHERSHIP_UPDATE(Side.SERVER, Integer.class),
 
         /**
-         * Sends Mothership customisation parameters to the server params: - mothership_id: ID of the ship - nbt_data:
-         * subset of mothership data
+         * Renames the mothership whose settings the player has open params: - name
          */
-        S_SET_MOTHERSHIP_SETTINGS(Side.SERVER, Integer.class, NBTTagCompound.class),
+        S_SET_MOTHERSHIP_NAME(Side.SERVER, String.class),
 
         /**
-         * Sends a username to the server and hopes that the server finds a user by that name params: - mothership_id -
-         * player_name - type
+         * Changes the icon of the mothership whose settings the player has open params: - icon: resource location of
+         * the icon
          */
-        S_ADD_MOTHERSHIP_PLAYER(Side.SERVER, Integer.class, String.class, Integer.class),
+        S_SET_MOTHERSHIP_ICON(Side.SERVER, String.class),
+
+        /**
+         * Changes who can land on the mothership whose settings the player has open params: - mode: ordinal of the
+         * PermissionMode
+         */
+        S_SET_MOTHERSHIP_PERMISSION_MODE(Side.SERVER, Integer.class),
+
+        /**
+         * Adds a player to the list of the mothership whose settings the player has open, if the server finds one by
+         * that name params: - player_name
+         */
+        S_ADD_MOTHERSHIP_PLAYER(Side.SERVER, String.class),
+
+        /**
+         * Removes a player from the list of the mothership whose settings the player has open params: - player_uuid: as
+         * a string, NetworkUtil swaps the two halves of a UUID
+         */
+        S_REMOVE_MOTHERSHIP_PLAYER(Side.SERVER, String.class),
 
         /**
          * Performs a shuttle dock operation params: - x - y - z coordinates of the dock - op ordinal of the operation
@@ -438,6 +460,32 @@ public class PacketSimpleAR extends Packet implements IPacket {
         return new PlayerID(otherPlayer);
     }
 
+    private static boolean canPickDestination(final EntityPlayerMP player) {
+        // The command opens the same screen without a shuttle
+        return player.ridingEntity instanceof EntityShuttleFake || CommandShuttleTeleport.isChoosing(player);
+    }
+
+    private static boolean isUsing(final EntityPlayerMP player, final int x, final int y, final int z) {
+        return player.openContainer instanceof ContainerWithPlayerInventory container
+                && container.isUsing(player, x, y, z);
+    }
+
+    /**
+     * The mothership whose settings the player has open, or null if they can't change any
+     */
+    private static Mothership getEditableShip(final EntityPlayerMP player) {
+        return player.openContainer instanceof ContainerMothershipSettings container ? container.getEditableShip(player)
+                : null;
+    }
+
+    private static void sendSettingsToAll(final Mothership ship) {
+        final NBTTagCompound nbt = new NBTTagCompound();
+        ship.writeSettingsToNBT(nbt);
+        AmunRa.packetPipeline.sendToAll(
+                new PacketSimpleAR(PacketSimpleAR.EnumSimplePacket.C_MOTHERSHIP_SETTINGS_CHANGED, ship.getID(), nbt));
+        TickHandlerServer.mothershipData.markDirty();
+    }
+
     @Override
     public void handleServerSide(EntityPlayer player) {
 
@@ -470,12 +518,12 @@ public class PacketSimpleAR extends Packet implements IPacket {
                     final int dim = (int) this.data.get(0);
                     AmunRa.LOGGER.info("Will teleport to ({})", dim);
 
-                    if (playerBase.worldObj instanceof WorldServer) {
+                    if (playerBase.worldObj instanceof WorldServer && canPickDestination(playerBase)
+                            && ShuttleTeleportHelper.getArrayOfPossibleDimensions(playerBase).containsValue(dim)) {
                         mShip = TickHandlerServer.mothershipData.getByDimensionId(dim);
                         // check if the target is a mothership
                         // if the player is currently not on the target MS, check permissions
-                        if (mShip != null && playerBase.dimension != dim
-                                && !mShip.isPlayerLandingPermitted(playerBase)) {
+                        if (mShip != null && playerBase.dimension != dim && !mShip.isPlayerPermitted(playerBase)) {
                             AmunRa.packetPipeline.sendTo(
                                     new PacketSimpleAR(
                                             PacketSimpleAR.EnumSimplePacket.C_TELEPORT_SHUTTLE_PERMISSION_ERROR,
@@ -484,6 +532,7 @@ public class PacketSimpleAR extends Packet implements IPacket {
                             return;
                         }
 
+                        CommandShuttleTeleport.stopChoosing(playerBase);
                         world = (WorldServer) playerBase.worldObj;
                         // replace this now
                         ShuttleTeleportHelper.transferEntityToDimension(playerBase, dim, world);
@@ -501,6 +550,7 @@ public class PacketSimpleAR extends Packet implements IPacket {
                 }
                 break;
             case S_CANCEL_SHUTTLE:
+                CommandShuttleTeleport.stopChoosing(playerBase);
                 if (playerBase.worldObj instanceof WorldServer) {
                     if (playerBase.ridingEntity instanceof EntityShuttleFake) {
                         // player is actually in the sky
@@ -519,9 +569,11 @@ public class PacketSimpleAR extends Packet implements IPacket {
                 targetBody = Mothership.findBodyByNamePath(bodyName);
                 boolean isSuccessful = false;
 
-                if (Mothership.canBeOrbited(targetBody) && (AmunRa.config.maxNumMotherships < 0
-                        || TickHandlerServer.mothershipData.getNumMothershipsForPlayer(playerBase)
-                                < AmunRa.config.maxNumMotherships)) {
+                if (canPickDestination(playerBase) && ShuttleTeleportHelper.getCurrentBody(playerBase) == targetBody
+                        && Mothership.canBeOrbited(targetBody)
+                        && (AmunRa.config.maxNumMotherships < 0
+                                || TickHandlerServer.mothershipData.getNumMothershipsForPlayer(playerBase)
+                                        < AmunRa.config.maxNumMotherships)) {
                     // the matches consumes the actual items
                     if (playerBase.capabilities.isCreativeMode
                             || RecipeHelper.mothershipRecipe.matches(playerBase, true)) {
@@ -541,6 +593,10 @@ public class PacketSimpleAR extends Packet implements IPacket {
                 bodyName = (String) this.data.get(1);
 
                 mShip = TickHandlerServer.mothershipData.getByMothershipId(mothershipId);
+                if (mShip == null || playerBase.dimension != mShip.getDimensionID()
+                        || !mShip.isPlayerPermitted(playerBase)) {
+                    return;
+                }
                 targetBody = Mothership.findBodyByNamePath(bodyName);
 
                 provider = mShip.getWorldProviderServer();
@@ -564,6 +620,9 @@ public class PacketSimpleAR extends Packet implements IPacket {
             case S_MOTHERSHIP_UPDATE:
                 // why am I doing it like this?
                 final int dimId = (int) this.data.get(0);
+                if (playerBase.dimension != dimId) {
+                    return;
+                }
                 mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
                 world = mcServer.worldServerForDimension(dimId);
 
@@ -571,28 +630,43 @@ public class PacketSimpleAR extends Packet implements IPacket {
                     mothershipProvider.asyncSendMothershipDataToClient();
                 }
                 break;
-            case S_SET_MOTHERSHIP_SETTINGS:
-                mothershipId = (int) this.data.get(0);
-                NBTTagCompound nbt = (NBTTagCompound) this.data.get(1);
-                mShip = TickHandlerServer.mothershipData.getByMothershipId(mothershipId);
-                mShip.readSettingsFromNBT(nbt);
-
-                nbt = new NBTTagCompound();
-                mShip.writeSettingsToNBT(nbt);
-
-                AmunRa.packetPipeline.sendToAll(
-                        new PacketSimpleAR(
-                                PacketSimpleAR.EnumSimplePacket.C_MOTHERSHIP_SETTINGS_CHANGED,
-                                mothershipId,
-                                nbt));
-                TickHandlerServer.mothershipData.markDirty();
+            case S_SET_MOTHERSHIP_NAME:
+                mShip = getEditableShip(playerBase);
+                if (mShip == null) {
+                    return;
+                }
+                final String shipName = (String) this.data.get(0);
+                if (!shipName.trim().isEmpty() && shipName.length() <= Mothership.MAX_NAME_LENGTH) {
+                    mShip.setLocalizedName(shipName);
+                }
+                sendSettingsToAll(mShip);
+                break;
+            case S_SET_MOTHERSHIP_ICON:
+                mShip = getEditableShip(playerBase);
+                if (mShip == null) {
+                    return;
+                }
+                final ResourceLocation icon = new ResourceLocation((String) this.data.get(0));
+                if (AmunRa.instance.getPossibleMothershipTextures().contains(icon)) {
+                    mShip.setBodyIcon(icon);
+                }
+                sendSettingsToAll(mShip);
+                break;
+            case S_SET_MOTHERSHIP_PERMISSION_MODE:
+                mShip = getEditableShip(playerBase);
+                if (mShip == null) {
+                    return;
+                }
+                final int mode = (int) this.data.get(0);
+                if (mode >= 0 && mode < PermissionMode.values().length) {
+                    mShip.setLandingPermissionMode(PermissionMode.values()[mode]);
+                }
+                sendSettingsToAll(mShip);
                 break;
             case S_ADD_MOTHERSHIP_PLAYER:
-                mothershipId = (int) this.data.get(0);
-                final String name = (String) this.data.get(1);
-                final int type = (int) this.data.get(2);
-                mShip = TickHandlerServer.mothershipData.getByMothershipId(mothershipId);
-                if (playerBase.worldObj instanceof WorldServer) {
+                final String name = (String) this.data.get(0);
+                mShip = getEditableShip(playerBase);
+                if (playerBase.worldObj instanceof WorldServer && mShip != null) {
                     world = (WorldServer) playerBase.worldObj;
 
                     final PlayerID playerId = this.getPlayerIdByName(world, name);
@@ -607,19 +681,8 @@ public class PacketSimpleAR extends Packet implements IPacket {
                                             name),
                                     playerBase);
                         } else {
-                            if (type == 0) {
-                                mShip.addPlayerToListLanding(playerId);
-                            } else if (type == 1) {
-                                mShip.addPlayerToListUsage(playerId);
-                            }
-                            nbt = new NBTTagCompound();
-                            mShip.writeSettingsToNBT(nbt);
-                            AmunRa.packetPipeline.sendToAll(
-                                    new PacketSimpleAR(
-                                            PacketSimpleAR.EnumSimplePacket.C_MOTHERSHIP_SETTINGS_CHANGED,
-                                            mothershipId,
-                                            nbt));
-                            TickHandlerServer.mothershipData.markDirty();
+                            mShip.addPlayerToListLanding(playerId);
+                            sendSettingsToAll(mShip);
                         }
                     } else {
                         AmunRa.packetPipeline.sendTo(
@@ -632,11 +695,22 @@ public class PacketSimpleAR extends Packet implements IPacket {
                 }
 
                 break;
+            case S_REMOVE_MOTHERSHIP_PLAYER:
+                mShip = getEditableShip(playerBase);
+                if (mShip == null) {
+                    return;
+                }
+                mShip.removePlayerFromListLanding((String) this.data.get(0));
+                sendSettingsToAll(mShip);
+                break;
             case S_DOCK_OPERATION:
                 x = (int) this.data.get(0);
                 y = (int) this.data.get(1);
                 z = (int) this.data.get(2);
                 op = (int) this.data.get(3);
+                if (!isUsing(playerBase, x, y, z)) {
+                    return;
+                }
                 tileEntity = playerBase.worldObj.getTileEntity(x, y, z);
                 if (tileEntity instanceof TileEntityShuttleDock tileShuttleDock) {
                     tileShuttleDock.performDockOperation(op, playerBase);
@@ -648,6 +722,9 @@ public class PacketSimpleAR extends Packet implements IPacket {
                 z = (int) this.data.get(2);
                 op = (int) this.data.get(3);
 
+                if (!isUsing(playerBase, x, y, z)) {
+                    return;
+                }
                 tileEntity = playerBase.worldObj.getTileEntity(x, y, z);
                 if (tileEntity instanceof TileEntityHydroponics tileHydroponics) {
                     tileHydroponics.performOperation(op, playerBase);
@@ -660,6 +737,9 @@ public class PacketSimpleAR extends Packet implements IPacket {
                 final double strength = (double) this.data.get(3);
                 final AxisAlignedBB box = AxisAlignedBB.getBoundingBox(min.x, min.y, min.z, max.x, max.y, max.z);
 
+                if (!isUsing(playerBase, pos.x, pos.y, pos.z)) {
+                    return;
+                }
                 tileEntity = pos.getTileEntity(playerBase.worldObj);
                 if (tileEntity instanceof TileEntityGravitation tileGravitation) {
                     tileGravitation.setGravityBox(box);

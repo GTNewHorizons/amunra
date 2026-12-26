@@ -6,6 +6,7 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 
 import micdoodle8.mods.galacticraft.core.inventory.SlotSpecific;
 
@@ -15,6 +16,13 @@ abstract public class ContainerWithPlayerInventory extends Container {
 
     public ContainerWithPlayerInventory(final IInventory tile) {
         this.tileEntity = tile;
+    }
+
+    public boolean isUsing(final EntityPlayer player, final int x, final int y, final int z) {
+        return this.canInteractWith(player) && this.tileEntity instanceof TileEntity tile
+                && tile.xCoord == x
+                && tile.yCoord == y
+                && tile.zCoord == z;
     }
 
     protected void initPlayerInventorySlots(final InventoryPlayer player) {

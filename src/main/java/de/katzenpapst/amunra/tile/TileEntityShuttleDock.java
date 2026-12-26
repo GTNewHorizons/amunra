@@ -648,7 +648,9 @@ public class TileEntityShuttleDock extends TileEntityAdvanced
 
     @Override
     public boolean isUseableByPlayer(EntityPlayer player) {
-        return player.getDistanceSq(this.xCoord + 0.5D, this.yCoord + 0.5D, this.zCoord + 0.5D) <= 64.0D;
+        return player.worldObj == this.worldObj
+                && this.worldObj.getTileEntity(this.xCoord, this.yCoord, this.zCoord) == this
+                && player.getDistanceSq(this.xCoord + 0.5D, this.yCoord + 0.5D, this.zCoord + 0.5D) <= 64.0D;
 
     }
 

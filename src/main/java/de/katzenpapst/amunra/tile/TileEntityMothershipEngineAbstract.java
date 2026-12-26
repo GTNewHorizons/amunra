@@ -537,6 +537,10 @@ public abstract class TileEntityMothershipEngineAbstract extends TileBaseElectri
     @Override
     public boolean isUseableByPlayer(final EntityPlayer player) {
 
+        if (player.worldObj != this.worldObj
+                || this.worldObj.getTileEntity(this.xCoord, this.yCoord, this.zCoord) != this) {
+            return false;
+        }
         // this check has to be more complex
         if (player.getDistanceSq(this.xCoord + 0.5D, this.yCoord + 0.5D, this.zCoord + 0.5D) <= 64.0D) {
             return true;
